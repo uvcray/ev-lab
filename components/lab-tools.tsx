@@ -16,7 +16,7 @@ import {
   Sparkles
 } from 'lucide-react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { getPublicSupabaseClient } from '../utils/supabase/clients'
+import { getPublicSupabaseClient } from '../lib/supabase/clients'
 
 type Vehicle = {
   id: string
