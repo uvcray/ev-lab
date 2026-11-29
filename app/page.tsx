@@ -1,7 +1,6 @@
 
 'use client'
 
-import Image from 'next/image'
 import { useRef } from 'react'
 import {
   motion,
@@ -62,14 +61,35 @@ export default function Home() {
               overflow: 'hidden',
             }}
           >
-            <Image
-              className="heroPhoto"
-              src="/images/ev-studio.png"
-              alt="Dağ yolunda metalik gri elektrikli otomobil"
-              fill
-              priority
-              sizes="100vw"
-            />
+            <picture
+              style={{
+                position: 'absolute',
+                inset: 0,
+                display: 'block',
+                width: '100%',
+                height: '100%',
+              }}
+            >
+              <source
+                media="(max-width: 650px)"
+                srcSet="/images/ev-lab-hero-mobile.webp"
+              />
+
+              <img
+                className="heroPhoto"
+                src="/images/ev-lab-hero-desktop.webp"
+                alt="Gerçek gövdesi dijital elektrik devrelerine dönüşen elektrikli otomobil"
+                fetchPriority="high"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  objectPosition: 'center',
+                }}
+              />
+            </picture>
           </motion.div>
 
           <div className="shade" />
@@ -217,15 +237,19 @@ export default function Home() {
               <Zap size={14} />
               LAB DİZİNİ
             </span>
+
             <a href="#karsilastir">
               <b>01</b> Karşılaştırma
             </a>
+
             <a href="#simulator">
               <b>02</b> Menzil simülatörü
             </a>
+
             <a href="#kesfet">
               <b>03</b> Keşif
             </a>
+
             <i />
           </div>
         </div>
