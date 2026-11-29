@@ -1,7 +1,7 @@
 
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ArrowUpRight,
   BatteryCharging,
@@ -13,35 +13,34 @@ import {
   ChevronDown,
   Info,
   Trophy,
-  Activity,
   Sparkles
 } from 'lucide-react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
+import { getPublicSupabaseClient } from '@/utils/supabase/clients'
 
-const cars = [
-  {
-    name: 'Aero GT',
-    type: 'SPORT SEDAN',
-    range: 510,
-    charge: 24,
-    use: 16,
-    price: 2400000
-  },
-  {
-    name: 'Terra X',
-    type: 'ELEKTRİKLİ SUV',
-    range: 450,
-    charge: 20,
-    use: 19,
-    price: 1950000
-  }
+type Vehicle = {
+  id: string
+  name: string
+  brand: string
+  type: string
+  year: number | null
+  version: string
+  range: number | null
+  charge: number | null
+  power: number | null
+}
+
+type MetricKey = 'range' | 'charge' | 'power'
+
+const metrics: {
+  key: MetricKey
+  title: string
+  unit: string
+}[] = [
+  { key: 'range', title: 'WLTP menzili', unit: 'km' },
+  { key: 'charge', title: 'DC şarj gücü', unit: 'kW' },
+  { key: 'power', title: 'Motor gücü', unit: 'kW' }
 ]
-
-const metrics = [
-  { key: 'range', title: 'Menzil', unit: 'km', best: 0 },
-  { key: 'charge', title: 'Şarj süresi', unit: 'dk', best: 1 },
-  { key: 'use', title: 'Tüketim', unit: 'kWh/100 km', best: 0 }
-] as const
 
 function Label({ n, text }: { n: string; text: string }) {
   return (
@@ -53,13 +52,125 @@ function Label({ n, text }: { n: string; text: string }) {
   )
 }
 
+function useVehicles() {
+  const [vehicles, setVehicles] = useState<Vehicle[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+
+    async function loadVehicles() {
+      try {
+        setLoading(true)
+        setError('')
+
+        const supabase = getPublicSupabaseClient()
+
+        const { data, error: queryError } = await supabase
+          .from('vehicles')
+          .select(`
+            id,
+            model_name,
+            model_year,
+            body_type,
+            brands(name),
+            vehicle_specs(
+              version_name,
+              range_wltp_km,
+              power_kw,
+              dc_charge_kw
+            )
+          `)
+          .order('model_year', { ascending: false })
+
+        if (queryError) throw queryError
+
+        const formatted: Vehicle[] = (data || []).map((item: any) => {
+          const brandData = Array.isArray(item.brands)
+            ? item.brands[0]
+            : item.brands
+
+          const specs = Array.isArray(item.vehicle_specs)
+            ? item.vehicle_specs[0]
+            : item.vehicle_specs
+
+          return {
+            id: item.id,
+            name: item.model_name || 'İsimsiz model',
+            brand: brandData?.name || 'Bilinmeyen marka',
+            type: item.body_type || 'ELEKTRİKLİ ARAÇ',
+            year: item.model_year || null,
+            version: specs?.version_name || '',
+            range: specs?.range_wltp_km ?? null,
+            charge: specs?.dc_charge_kw ?? null,
+            power: specs?.power_kw ?? null
+          }
+        })
+
+        if (active) setVehicles(formatted)
+      } catch (err) {
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Araç verileri yüklenirken bir hata oluştu.'
+          )
+        }
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    loadVehicles()
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  return { vehicles, loading, error }
+}
+
 export function Compare() {
+  const { vehicles, loading, error } = useVehicles()
+  const [selectedA, setSelectedA] = useState('')
+  const [selectedB, setSelectedB] = useState('')
   const [m, setM] = useState(0)
   const reduceMotion = useReducedMotion()
 
+  const carA =
+    vehicles.find(car => car.id === selectedA) || vehicles[0]
+
+  const carB =
+    vehicles.find(car => car.id === selectedB) ||
+    vehicles.find(car => car.id !== carA?.id) ||
+    vehicles[0]
+
+  const cars = [carA, carB].filter(Boolean) as Vehicle[]
   const metric = metrics[m]
-  const diff = Math.abs(cars[0][metric.key] - cars[1][metric.key])
-  const winner = metric.best
+
+  const valueA = carA ? carA[metric.key] : null
+  const valueB = carB ? carB[metric.key] : null
+
+  const hasBothValues =
+    valueA !== null &&
+    valueA !== undefined &&
+    valueB !== null &&
+    valueB !== undefined
+
+  const winnerIndex =
+    hasBothValues && valueB > valueA ? 1 : 0
+
+  const diff = hasBothValues
+    ? Math.abs(valueA - valueB)
+    : 0
+
+  const maxValue = Math.max(
+    valueA || 0,
+    valueB || 0,
+    1
+  )
 
   return (
     <section className="wrap section" id="karsilastir">
@@ -71,161 +182,297 @@ export function Compare() {
             Yan yana. <em>Tüm farklarıyla.</em>
           </h2>
           <p>
-            İki farklı karakter, aynı ölçütler. Farkları tek bakışta incele.
+            Gerçek araç verilerini karşılaştır. Farkları tek bakışta incele.
           </p>
         </div>
 
         <span className="sample">
-          <i /> ÖRNEK VERİ
+          <i /> SUPABASE VERİSİ
         </span>
       </div>
 
-      <motion.div
-        className="vehicles"
-        initial={reduceMotion ? false : { opacity: 0, y: 35 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.15 }}
-        transition={{ duration: 0.8 }}
-      >
-        {cars.map((car, i) => (
-          <motion.article
-            key={car.name}
-            className={`vehicle v${i}`}
-            initial={reduceMotion ? false : { opacity: 0, y: 35 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            whileHover={reduceMotion ? undefined : { y: -8 }}
-            transition={{ duration: 0.5, delay: i * 0.12 }}
-          >
-            <div className="vehicleHead">
-              <span className="mono">
-                ARAÇ {i ? 'B' : 'A'} <span>/</span> {car.type}
-              </span>
-              <h3>{car.name}</h3>
-            </div>
-
-            <div
-              className="carPhoto"
-              role="img"
-              aria-label={`${car.type} temsili görseli`}
-            />
-
-            <div className="carStat">
-              <div>
-                <small>{metric.title} · temsili</small>
-
-                <AnimatePresence mode="wait">
-                  <motion.strong
-                    key={`${car.name}-${metric.key}`}
-                    initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={reduceMotion ? undefined : { opacity: 0, y: -14 }}
-                    transition={{ duration: 0.25 }}
-                  >
-                    {car[metric.key]}
-                    <small>{metric.unit}</small>
-                  </motion.strong>
-                </AnimatePresence>
-              </div>
-
-              {i === winner && (
-                <motion.span
-                  className="advantage"
-                  key={metric.key}
-                  initial={reduceMotion ? false : { opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.35 }}
-                >
-                  <Trophy size={13} />
-                  {diff} {metric.unit}
-                  {m === 0
-                    ? ' daha uzun'
-                    : m === 1
-                      ? ' daha kısa'
-                      : ' daha az'}
-                </motion.span>
-              )}
-            </div>
-
-            <div className="metricTrack">
-              <motion.div
-                className="metricFill"
-                initial={false}
-                animate={{
-                  width: `${(car[metric.key] / Math.max(...cars.map(c => c[metric.key])) ) * 100}%`
-                }}
-                transition={{
-                  duration: reduceMotion ? 0 : 0.8,
-                  ease: 'easeOut'
-                }}
-              />
-            </div>
-          </motion.article>
-        ))}
-
-        <motion.span
-          className="versus"
-          animate={
-            reduceMotion
-              ? undefined
-              : { scale: [1, 1.08, 1], opacity: [0.7, 1, 0.7] }
-          }
-          transition={{ duration: 3, repeat: Infinity }}
-        >
-          VS
-        </motion.span>
-      </motion.div>
-
-      <div className="metricBar">
-        <span>
-          <SlidersHorizontal size={15} />
-          Ölçüt seç
-        </span>
-
-        <div className="choices">
-          {metrics.map((v, i) => (
-            <button
-              key={v.key}
-              aria-pressed={m === i}
-              onClick={() => setM(i)}
-            >
-              {v.title}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <AnimatePresence mode="wait">
+      {loading && (
         <motion.div
           className="metricInsight"
-          key={metric.key}
-          initial={reduceMotion ? false : { opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
-          transition={{ duration: 0.3 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
         >
           <div className="insightIcon">
-            <Sparkles size={19} />
+            <BatteryCharging size={19} />
           </div>
-
           <div>
-            <span className="mono">LABORATUVAR SONUCU</span>
-            <strong>{cars[winner].name}</strong>
-            <p>
-              {metric.title} ölçütünde {diff} {metric.unit}{' '}
-              {m === 0
-                ? 'daha uzun menzil sunuyor.'
-                : m === 1
-                  ? 'daha kısa şarj süresine sahip.'
-                  : 'daha az enerji tüketiyor.'}
-            </p>
+            <span className="mono">EV-LAB VERİ MERKEZİ</span>
+            <strong>Araçlar yükleniyor...</strong>
+            <p>Supabase veritabanına bağlanılıyor.</p>
           </div>
         </motion.div>
-      </AnimatePresence>
+      )}
+
+      {!loading && error && (
+        <div className="metricInsight">
+          <div className="insightIcon">
+            <Info size={19} />
+          </div>
+          <div>
+            <span className="mono">BAĞLANTI HATASI</span>
+            <strong>Veriler yüklenemedi</strong>
+            <p>{error}</p>
+          </div>
+        </div>
+      )}
+
+      {!loading && !error && vehicles.length === 0 && (
+        <div className="metricInsight">
+          <div className="insightIcon">
+            <Info size={19} />
+          </div>
+          <div>
+            <span className="mono">VERİ MERKEZİ</span>
+            <strong>Henüz araç bulunamadı</strong>
+            <p>Supabase vehicles tablosunda araç kaydı bulunmuyor.</p>
+          </div>
+        </div>
+      )}
+
+      {!loading && !error && vehicles.length > 0 && (
+        <>
+          <motion.div
+            className="vehicles"
+            initial={reduceMotion ? false : { opacity: 0, y: 35 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.8 }}
+          >
+            {cars.map((car, i) => {
+              const value = car[metric.key]
+              const selectedValue = i === 0 ? selectedA : selectedB
+
+              return (
+                <motion.article
+                  key={`${car.id}-${i}`}
+                  className={`vehicle v${i}`}
+                  initial={reduceMotion ? false : { opacity: 0, y: 35 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  whileHover={reduceMotion ? undefined : { y: -8 }}
+                  transition={{ duration: 0.5, delay: i * 0.12 }}
+                >
+                  <div className="vehicleHead">
+                    <span className="mono">
+                      ARAÇ {i ? 'B' : 'A'} <span>/</span> {car.type}
+                    </span>
+
+                    <h3>{car.brand}</h3>
+                    <h3>{car.name}</h3>
+
+                    <select
+                      aria-label={`Araç ${i ? 'B' : 'A'} seçimi`}
+                      value={selectedValue || car.id}
+                      onChange={e =>
+                        i === 0
+                          ? setSelectedA(e.target.value)
+                          : setSelectedB(e.target.value)
+                      }
+                      style={{
+                        width: '100%',
+                        marginTop: '12px',
+                        padding: '11px',
+                        color: 'inherit',
+                        background: '#171918',
+                        border: '1px solid #454945',
+                        borderRadius: '6px',
+                        font: 'inherit'
+                      }}
+                    >
+                      {vehicles.map(option => (
+                        <option
+                          key={option.id}
+                          value={option.id}
+                          disabled={
+                            vehicles.length > 1 &&
+                            option.id ===
+                              (i === 0
+                                ? carB?.id
+                                : carA?.id)
+                          }
+                        >
+                          {option.brand} {option.name}
+                          {option.year ? ` (${option.year})` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div
+                    className="carPhoto"
+                    role="img"
+                    aria-label={`${car.brand} ${car.name} araç görseli`}
+                  />
+
+                  <div className="carStat">
+                    <div>
+                      <small>{metric.title}</small>
+
+                      <AnimatePresence mode="wait">
+                        <motion.strong
+                          key={`${car.id}-${metric.key}-${value}`}
+                          initial={
+                            reduceMotion
+                              ? false
+                              : { opacity: 0, y: 14 }
+                          }
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={
+                            reduceMotion
+                              ? undefined
+                              : { opacity: 0, y: -14 }
+                          }
+                          transition={{ duration: 0.25 }}
+                        >
+                          {value ?? 'Veri yok'}
+                          {value !== null && (
+                            <small>{metric.unit}</small>
+                          )}
+                        </motion.strong>
+                      </AnimatePresence>
+                    </div>
+
+                    {hasBothValues &&
+                      diff > 0 &&
+                      i === winnerIndex && (
+                        <motion.span
+                          className="advantage"
+                          key={`${metric.key}-${diff}`}
+                          initial={
+                            reduceMotion
+                              ? false
+                              : { opacity: 0, scale: 0.8 }
+                          }
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ duration: 0.35 }}
+                        >
+                          <Trophy size={13} />
+                          {diff} {metric.unit} daha yüksek
+                        </motion.span>
+                      )}
+                  </div>
+
+                  <div className="metricTrack">
+                    <motion.div
+                      className="metricFill"
+                      initial={false}
+                      animate={{
+                        width: `${((value || 0) / maxValue) * 100}%`
+                      }}
+                      transition={{
+                        duration: reduceMotion ? 0 : 0.8,
+                        ease: 'easeOut'
+                      }}
+                    />
+                  </div>
+
+                  {car.version && (
+                    <p className="note">
+                      Versiyon: {car.version}
+                    </p>
+                  )}
+                </motion.article>
+              )
+            })}
+
+            {cars.length === 2 && (
+              <motion.span
+                className="versus"
+                animate={
+                  reduceMotion
+                    ? undefined
+                    : {
+                        scale: [1, 1.08, 1],
+                        opacity: [0.7, 1, 0.7]
+                      }
+                }
+                transition={{ duration: 3, repeat: Infinity }}
+              >
+                VS
+              </motion.span>
+            )}
+          </motion.div>
+
+          {vehicles.length > 1 && (
+            <div className="metricBar">
+              <span>
+                <SlidersHorizontal size={15} />
+                Ölçüt seç
+              </span>
+
+              <div className="choices">
+                {metrics.map((v, i) => (
+                  <button
+                    key={v.key}
+                    aria-pressed={m === i}
+                    onClick={() => setM(i)}
+                  >
+                    {v.title}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {vehicles.length > 1 && (
+            <AnimatePresence mode="wait">
+              <motion.div
+                className="metricInsight"
+                key={`${metric.key}-${carA?.id}-${carB?.id}`}
+                initial={
+                  reduceMotion ? false : { opacity: 0, y: 15 }
+                }
+                animate={{ opacity: 1, y: 0 }}
+                exit={
+                  reduceMotion
+                    ? undefined
+                    : { opacity: 0, y: -10 }
+                }
+                transition={{ duration: 0.3 }}
+              >
+                <div className="insightIcon">
+                  <Sparkles size={19} />
+                </div>
+
+                <div>
+                  <span className="mono">LABORATUVAR SONUCU</span>
+                  {hasBothValues ? (
+                    <>
+                      <strong>
+                        {diff === 0
+                          ? 'Eşit performans'
+                          : `${cars[winnerIndex].brand} ${cars[winnerIndex].name}`}
+                      </strong>
+                      <p>
+                        {diff === 0
+                          ? `${metric.title} değerleri eşit.`
+                          : `${metric.title} ölçütünde ${diff} ${metric.unit} daha yüksek değere sahip.`}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <strong>Yetersiz teknik veri</strong>
+                      <p>
+                        Bu ölçüt için iki aracın da teknik verisi bulunmuyor.
+                      </p>
+                    </>
+                  )}
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          )}
+        </>
+      )}
 
       <p className="note">
         <Info size={13} />
-        Modeller ve tüm değerler temsilidir; doğrulanmış araç özellikleri değildir.
+        Veriler Supabase araç kayıtlarından alınır. Eksik teknik özellikler
+        ayrıca belirtilir.
       </p>
     </section>
   )
@@ -313,9 +560,15 @@ export function Simulator() {
           <AnimatePresence mode="wait">
             <motion.output
               key={result}
-              initial={reduceMotion ? false : { opacity: 0, y: 15 }}
+              initial={
+                reduceMotion ? false : { opacity: 0, y: 15 }
+              }
               animate={{ opacity: 1, y: 0 }}
-              exit={reduceMotion ? undefined : { opacity: 0, y: -15 }}
+              exit={
+                reduceMotion
+                  ? undefined
+                  : { opacity: 0, y: -15 }
+              }
               transition={{ duration: 0.3 }}
               aria-live="polite"
             >
@@ -337,25 +590,25 @@ const topics = [
     title: 'En uzun menzil',
     icon: Route,
     detail:
-      'Aero GT · 510 km. Örnek ikilide tek şarjla daha uzun mesafe.'
+      'WLTP menzil değeri, elektrikli araçların tek şarjla kat edebildiği mesafeyi karşılaştırmak için kullanılır.'
   },
   {
     title: 'En hızlı şarj',
     icon: Zap,
     detail:
-      'Terra X · 20 dk. Temsili %10–80 şarj süresinde 4 dakika fark.'
+      'DC şarj gücü, aracın uyumlu hızlı şarj istasyonlarında ulaşabildiği maksimum güç değerini gösterir.'
   },
   {
-    title: 'En verimli araçlar',
+    title: 'Motor performansı',
     icon: BatteryCharging,
     detail:
-      'Aero GT · 16 kWh/100 km. Aynı mesafede daha az enerji tüketimi.'
+      'Motor gücü kW cinsinden ifade edilir. Araçların performans karakterini karşılaştırırken kullanılabilir.'
   },
   {
-    title: 'Fiyat / menzil karşılaştırması',
+    title: 'Teknik özellikler',
     icon: ArrowLeftRight,
     detail:
-      'Temsili fiyatlarla Terra X: 1.950.000 ₺ / 450 km ≈ 4.333 ₺/km; Aero GT: 2.400.000 ₺ / 510 km ≈ 4.706 ₺/km.'
+      'Batarya kapasitesi, tork, azami hız ve çekiş sistemi gibi teknik özellikler araç seçiminde önemlidir.'
   }
 ]
 
@@ -370,7 +623,9 @@ export function Discovery() {
         Elektrikli dünyayı <em>keşfet.</em>
       </h2>
 
-      <p>Önceliğini seç, temsili araçları yakından tanı.</p>
+      <p>
+        Elektrikli araç teknolojilerini ve teknik özellikleri yakından tanı.
+      </p>
 
       <motion.div
         className="discovery"
@@ -382,7 +637,9 @@ export function Discovery() {
         {topics.map(({ title, icon: Icon, detail }, i) => (
           <motion.details
             key={title}
-            initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+            initial={
+              reduceMotion ? false : { opacity: 0, y: 20 }
+            }
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             whileHover={reduceMotion ? undefined : { y: -5 }}
@@ -395,7 +652,7 @@ export function Discovery() {
               </span>
 
               <small className="mono">
-                DOSYA 0{i + 1} / ÖRNEK
+                DOSYA 0{i + 1} / EV-LAB
               </small>
 
               <strong>{title}</strong>
