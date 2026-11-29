@@ -753,17 +753,18 @@ input[type=range] {
   }
 
   /* Mobil görsel: dikey kadrajı koru */
-  .heroPhoto {
-    width: 100% !important;
-    height: auto !important;
-    max-height: 68% !important;
-    top: auto !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    object-fit: contain !important;
-    object-position: center bottom !important;
-  }
+  
+.heroPhoto {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  object-fit: cover !important;
+  object-position: center 58% !important;
+}
 
   .shade {
     background: linear-gradient(
