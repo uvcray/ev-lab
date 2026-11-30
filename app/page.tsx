@@ -1,7 +1,6 @@
 
 'use client'
 
-
 import { motion, useReducedMotion } from 'framer-motion'
 import {
   ArrowDown,
@@ -16,25 +15,7 @@ import { Compare, Simulator, Discovery } from '@/components/lab-tools'
 import { Header, Brand } from '@/components/lab-header'
 
 export default function Home() {
-  const heroRef = useRef<HTMLElement>(null)
   const reducedMotion = useReducedMotion()
-
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ['start start', 'end start'],
-  })
-
-  const imageY = useTransform(
-    scrollYProgress,
-    [0, 1],
-    reducedMotion ? [0, 0] : [0, 100]
-  )
-
-  const imageScale = useTransform(
-    scrollYProgress,
-    [0, 1],
-    reducedMotion ? [1, 1] : [1, 1.12]
-  )
 
   return (
     <>
@@ -44,13 +25,20 @@ export default function Home() {
         <section
           className="hero"
           id="baslangic"
-          ref={heroRef}
         >
           <motion.div
             className="heroVisual"
+            initial={
+              reducedMotion
+                ? false
+                : { opacity: 0, scale: 1.025 }
+            }
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{
+              duration: 1.6,
+              ease: [0.22, 1, 0.36, 1],
+            }}
             style={{
-              y: imageY,
-              scale: imageScale,
               position: 'absolute',
               inset: 0,
               overflow: 'hidden',
@@ -201,22 +189,10 @@ export default function Home() {
               animate={{ opacity: 1 }}
               transition={{ duration: 1, delay: 1.2 }}
             >
-              <motion.a
-                href="#karsilastir"
-                animate={
-                  reducedMotion
-                    ? undefined
-                    : { y: [0, 5, 0] }
-                }
-                transition={{
-                  duration: 2,
-                  repeat: Infinity,
-                  ease: 'easeInOut',
-                }}
-              >
+              <a href="#karsilastir">
                 <ArrowDown size={13} />
                 AŞAĞI KAYDIR
-              </motion.a>
+              </a>
 
               <span>
                 <ScanLine size={14} />
