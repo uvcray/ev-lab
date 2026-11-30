@@ -1674,3 +1674,189 @@ input[type=range] {
   }
 }
 
+/* =========================================
+   EV-LAB / TECHNICAL COMPARISON TABLES
+   ========================================= */
+
+.specIntro {
+  margin-top: 48px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.specIntro .mono {
+  color: var(--electric);
+  font-size: 9px;
+  letter-spacing: 1.5px;
+}
+
+.specIntro h3 {
+  margin-top: 9px;
+  font-size: clamp(27px, 3vw, 40px);
+  font-weight: 500;
+  letter-spacing: -1.5px;
+}
+
+.specIntro h3 em {
+  color: var(--lime);
+}
+
+.specIntro p {
+  margin-top: 7px;
+}
+
+.specGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.specPanel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #343d40;
+  border-radius: 6px;
+  background:
+    linear-gradient(145deg, rgba(0,191,255,.045), transparent 55%),
+    #111719;
+}
+
+.specPanel:last-child {
+  grid-column: 1 / -1;
+}
+
+.specPanelHead {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 19px;
+  border-bottom: 1px solid rgba(0,191,255,.15);
+}
+
+.specPanelIcon {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--electric);
+  border: 1px solid rgba(0,191,255,.3);
+  background: rgba(0,191,255,.07);
+  border-radius: 4px;
+}
+
+.specPanelHead .mono {
+  font-size: 8px;
+  color: #7899a4;
+  letter-spacing: 1px;
+}
+
+.specPanelHead h3 {
+  margin-top: 4px;
+  font-size: 18px;
+  font-weight: 550;
+}
+
+.specPanelHead p {
+  margin-top: 3px;
+  font-size: 11px;
+}
+
+.specTableHead,
+.specTableRow {
+  display: grid;
+  grid-template-columns: .8fr 1fr 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 16px;
+}
+
+.specTableHead {
+  background: rgba(0,191,255,.045);
+  color: #8fa8b0;
+  font: 8px 'Courier New', monospace;
+  letter-spacing: .7px;
+  line-height: 1.4;
+}
+
+.specTableHead span:not(:first-child) {
+  text-align: right;
+}
+
+.specTableRow {
+  min-height: 48px;
+  border-top: 1px solid rgba(255,255,255,.055);
+}
+
+.specLabel {
+  color: #aeb9b9;
+  font-size: 12px;
+}
+
+.specValue {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  text-align: right;
+  color: #e7eceb;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.specValue.winner {
+  color: var(--lime);
+  font-weight: 650;
+}
+
+.specValue.winner svg {
+  flex-shrink: 0;
+}
+
+@media (max-width: 800px) {
+  .specGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .specPanel:last-child {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 650px) {
+  .specIntro {
+    margin-top: 32px;
+  }
+
+  .specPanelHead {
+    padding: 14px;
+  }
+
+  .specTableHead,
+  .specTableRow {
+    grid-template-columns: .72fr 1fr 1fr;
+    gap: 5px;
+    padding: 11px 9px;
+  }
+
+  .specTableHead {
+    font-size: 7px;
+    letter-spacing: .2px;
+  }
+
+  .specLabel,
+  .specValue {
+    font-size: 10px;
+  }
+
+  .specTableRow {
+    min-height: 43px;
+  }
+
+  .specValue {
+    overflow-wrap: anywhere;
+  }
+}
+
