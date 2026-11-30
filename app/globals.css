@@ -1303,3 +1303,176 @@ input[type=range] {
     transition-duration: .01ms !important;
   }
 }
+
+/* =========================================
+   EV-LAB / ENGINEERING VISUAL LAYER
+   ========================================= */
+
+:root {
+  --electric: #00bfff;
+  --electric-soft: rgba(0, 191, 255, .18);
+  --technical-line: rgba(0, 191, 255, .16);
+}
+
+/* Hero teknik grid */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .34;
+  background-image:
+    linear-gradient(var(--technical-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--technical-line) 1px, transparent 1px);
+  background-size: 54px 54px;
+  mask-image: linear-gradient(
+    90deg,
+    transparent 5%,
+    black 55%,
+    transparent 100%
+  );
+  animation: blueprintReveal 1.4s ease-out both;
+}
+
+/* Ölçüm çizgileri ve teknik referanslar */
+.hero::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  top: 19%;
+  right: 5%;
+  width: 34%;
+  height: 58%;
+  opacity: .5;
+  background:
+    linear-gradient(var(--electric), var(--electric))
+      left top / 100% 1px no-repeat,
+    linear-gradient(var(--electric), var(--electric))
+      left bottom / 100% 1px no-repeat,
+    linear-gradient(var(--electric), var(--electric))
+      left top / 1px 100% no-repeat,
+    linear-gradient(var(--electric), var(--electric))
+      right top / 1px 100% no-repeat,
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 24px,
+      rgba(0, 191, 255, .35) 24px 25px,
+      transparent 25px 48px
+    );
+  clip-path: inset(0 100% 0 0);
+  animation: measurementReveal 1.5s ease-out .45s forwards;
+}
+
+/* Görsel üzerinde tek seferlik teknik tarama */
+.heroVisual::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(0, 191, 255, .12) 49%,
+    rgba(0, 191, 255, .02) 51%,
+    transparent 100%
+  );
+  transform: translateY(-100%);
+  animation: electricScan 1.7s ease-in-out .35s 1 both;
+}
+
+.heroVisual::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  opacity: .25;
+  background-image:
+    linear-gradient(rgba(0, 191, 255, .12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 191, 255, .12) 1px, transparent 1px);
+  background-size: 72px 72px;
+  animation: blueprintReveal 1.8s ease-out both;
+}
+
+/* Hero metnini teknik katmanların önünde tut */
+.heroInner {
+  z-index: 2;
+}
+
+/* Animasyonlar yalnızca bir kez çalışır */
+@keyframes blueprintReveal {
+  from { opacity: 0; }
+  to { opacity: .34; }
+}
+
+@keyframes measurementReveal {
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes electricScan {
+  0% { transform: translateY(-100%); opacity: 0; }
+  20% { opacity: .8; }
+  100% { transform: translateY(100%); opacity: 0; }
+}
+
+/* Sürekli yanıp sönen dekoratif nokta kaldırıldı */
+.sample i {
+  animation: none;
+  box-shadow: 0 0 7px var(--lime);
+  opacity: 1;
+}
+
+/* Teknik mavi vurgular */
+.sectionLabel svg,
+.metricBar > span svg {
+  color: var(--electric);
+}
+
+.choices button[aria-pressed=true] {
+  box-shadow: 0 0 12px var(--electric-soft);
+}
+
+/* Mobil kadraj ve teknik katman yoğunluğu */
+@media (max-width: 650px) {
+  .heroInner {
+    min-height: 520px;
+  }
+
+  .heroPhoto {
+    object-position: center 68% !important;
+  }
+
+  .hero::before {
+    opacity: .2;
+    background-size: 38px 38px;
+  }
+
+  .hero::after {
+    top: 43%;
+    right: 3%;
+    width: 43%;
+    height: 35%;
+    opacity: .35;
+  }
+
+  .heroVisual::after {
+    background-size: 52px 52px;
+    opacity: .16;
+  }
+}
+
+/* Hareket hassasiyeti olan kullanıcılar */
+@media (prefers-reduced-motion: reduce) {
+  .hero::before,
+  .hero::after,
+  .heroVisual::before,
+  .heroVisual::after {
+    animation: none !important;
+    clip-path: none;
+    transform: none;
+  }
+}
+
