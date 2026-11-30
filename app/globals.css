@@ -1543,3 +1543,134 @@ input[type=range] {
   }
 }
 
+/* =========================================
+   EV-LAB / HEADLIGHT & BATTERY ANIMATION
+   ========================================= */
+
+.heroEffects {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Headlight glow */
+.headlight {
+  position: absolute;
+  display: block;
+  width: 8%;
+  height: 3%;
+  border-radius: 50%;
+  background: rgba(125, 225, 255, .08);
+  filter: blur(9px);
+  opacity: 0;
+  box-shadow:
+    0 0 12px 5px rgba(65, 200, 255, .3),
+    0 0 28px 12px rgba(0, 160, 255, .16);
+  animation: headlightIgnition 1.3s ease-out forwards;
+}
+
+.headlightLeft {
+  left: 69%;
+  top: 51%;
+  animation-delay: .9s;
+}
+
+.headlightRight {
+  left: 84%;
+  top: 48%;
+  animation-delay: 1.25s;
+}
+
+@keyframes headlightIgnition {
+  0% {
+    opacity: 0;
+    transform: scaleX(.35);
+  }
+  55% {
+    opacity: .9;
+    transform: scaleX(1.25);
+  }
+  100% {
+    opacity: .65;
+    transform: scaleX(1);
+  }
+}
+
+/* Battery energy pulse */
+.batteryEnergy {
+  position: absolute;
+  left: 65%;
+  top: 66%;
+  width: 17%;
+  height: 2px;
+  opacity: 0;
+  overflow: hidden;
+  background: rgba(0, 191, 255, .12);
+  box-shadow: 0 0 9px rgba(0, 191, 255, .3);
+  animation: batteryActivation .5s ease 1.7s forwards;
+}
+
+.batteryEnergy::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 35%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #a7f5ff,
+    #00bfff,
+    transparent
+  );
+  box-shadow: 0 0 12px #00bfff;
+  transform: translateX(-120%);
+  animation: energyTravel 1.8s ease-in-out 1.9s 1 forwards;
+}
+
+@keyframes batteryActivation {
+  to { opacity: 1; }
+}
+
+@keyframes energyTravel {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(350%); }
+}
+
+/* Mobile positions */
+@media (max-width: 650px) {
+  .headlight {
+    width: 13%;
+    height: 2%;
+    filter: blur(7px);
+  }
+
+  .headlightLeft {
+    left: 13%;
+    top: 58%;
+  }
+
+  .headlightRight {
+    left: 40%;
+    top: 57%;
+  }
+
+  .batteryEnergy {
+    left: 64%;
+    top: 69%;
+    width: 19%;
+  }
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .headlight,
+  .batteryEnergy,
+  .batteryEnergy::after {
+    animation: none !important;
+    opacity: .5;
+    transform: none;
+  }
+}
+
