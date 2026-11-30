@@ -76,6 +76,14 @@ export default function Home() {
           </motion.div>
 
           <div className="shade" />
+          
+          <div className="heroEffects" aria-hidden="true">
+            <span className="headlight headlightLeft" />
+            <span className="headlight headlightRight" />
+            <span className="batteryEnergy" />
+          </div>
+
+          <div className="shade" />
 
           <div className="wrap heroInner">
             <motion.div
