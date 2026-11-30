@@ -74,8 +74,6 @@ export default function Home() {
               />
             </picture>
           </motion.div>
-
-          <div className="shade" />
           
           <div className="heroEffects" aria-hidden="true">
             <span className="headlight headlightLeft" />
