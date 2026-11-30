@@ -25,9 +25,31 @@ type Vehicle = {
   type: string
   year: number | null
   version: string
+
+  // Boyutlar
+  length: number | null
+  width: number | null
+  height: number | null
+  wheelbase: number | null
+  boot: number | null
+
+  // Batarya ve menzil
+  battery: number | null
   range: number | null
-  charge: number | null
+
+  // Performans
   power: number | null
+  torque: number | null
+  acceleration: number | null
+  topSpeed: number | null
+
+  // Şarj ve çekiş
+  acCharge: number | null
+  dcCharge: number | null
+  drivetrain: string | null
+
+  // Mevcut karşılaştırma alanları
+  charge: number | null
 }
 
 type MetricKey = 'range' | 'charge' | 'power'
