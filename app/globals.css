@@ -1476,3 +1476,70 @@ input[type=range] {
   }
 }
 
+/* =========================================
+   EV-LAB / MOBILE HERO REFINEMENT
+   ========================================= */
+
+@media (max-width: 650px) {
+  /* Mobil hero alanına daha fazla dikey alan */
+  .heroInner {
+    min-height: 600px;
+    padding-top: 32px;
+    padding-bottom: 70px;
+    justify-content: flex-start;
+  }
+
+  /* Aracı metin ve butonların arkasından uzaklaştır */
+  .heroPhoto {
+    object-position: center 28% !important;
+  }
+
+  /* Metin alanını daha okunaklı tut */
+  .heroCopy {
+    position: relative;
+    z-index: 3;
+    max-width: 100%;
+  }
+
+  .hero h1 {
+    margin-top: 17px;
+    margin-bottom: 13px;
+  }
+
+  .hero p {
+    max-width: 330px;
+  }
+
+  /* Görselin alt kısmını daha net göster */
+  .shade {
+    background: linear-gradient(
+      180deg,
+      rgba(8, 13, 18, .99) 0%,
+      rgba(8, 13, 18, .96) 38%,
+      rgba(8, 13, 18, .76) 52%,
+      rgba(8, 13, 18, .12) 78%,
+      rgba(8, 13, 18, .35) 100%
+    );
+  }
+
+  /* Görseldeki mevcut teknik detayları öne çıkar */
+  .hero::after {
+    display: none;
+  }
+
+  .hero::before {
+    opacity: .14;
+    background-size: 38px 38px;
+  }
+
+  .heroVisual::after {
+    opacity: .12;
+    background-size: 52px 52px;
+  }
+
+  /* Alt bilgi alanı */
+  .heroFoot {
+    bottom: 15px;
+  }
+}
+
