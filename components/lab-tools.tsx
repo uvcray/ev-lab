@@ -13,7 +13,10 @@ import {
   ChevronDown,
   Info,
   Trophy,
-  Sparkles
+  Sparkles,
+  Ruler,
+  CarFront,
+  Settings2
 } from 'lucide-react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { getPublicSupabaseClient } from '../lib/supabase/client'
@@ -25,44 +28,21 @@ type Vehicle = {
   type: string
   year: number | null
   version: string
-
-  // Boyutlar
   length: number | null
   width: number | null
   height: number | null
   wheelbase: number | null
   boot: number | null
-
-  // Batarya ve menzil
   battery: number | null
   range: number | null
-
-  // Performans
   power: number | null
   torque: number | null
   acceleration: number | null
   topSpeed: number | null
-
-  // Şarj ve çekiş
   acCharge: number | null
   dcCharge: number | null
   drivetrain: string | null
-
-  // Mevcut karşılaştırma alanları
-  charge: number | null
 }
-
-type MetricKey = 'range' | 'charge' | 'power'
-
-const metrics: {
-  key: MetricKey
-  title: string
-  unit: string
-}[] = [
-  { key: 'range', title: 'WLTP menzili', unit: 'km' },
-  { key: 'charge', title: 'DC şarj gücü', unit: 'kW' },
-  { key: 'power', title: 'Motor gücü', unit: 'kW' }
-]
 
 function Label({ n, text }: { n: string; text: string }) {
   return (
@@ -96,12 +76,23 @@ function useVehicles() {
             model_name,
             model_year,
             body_type,
+            length_mm,
+            width_mm,
+            height_mm,
+            wheelbase_mm,
+            boot_capacity_l,
             brands(name),
             vehicle_specs(
               version_name,
+              battery_capacity_kwh,
               range_wltp_km,
               power_kw,
-              dc_charge_kw
+              torque_nm,
+              top_speed_kmh,
+              acceleration_0_100,
+              ac_charge_kw,
+              dc_charge_kw,
+              drivetrain
             )
           `)
           .order('model_year', { ascending: false })
@@ -118,15 +109,28 @@ function useVehicles() {
             : item.vehicle_specs
 
           return {
-            id: item.id,
+            id: String(item.id),
             name: item.model_name || 'İsimsiz model',
             brand: brandData?.name || 'Bilinmeyen marka',
             type: item.body_type || 'ELEKTRİKLİ ARAÇ',
             year: item.model_year || null,
             version: specs?.version_name || '',
+
+            length: item.length_mm ?? null,
+            width: item.width_mm ?? null,
+            height: item.height_mm ?? null,
+            wheelbase: item.wheelbase_mm ?? null,
+            boot: item.boot_capacity_l ?? null,
+
+            battery: specs?.battery_capacity_kwh ?? null,
             range: specs?.range_wltp_km ?? null,
-            charge: specs?.dc_charge_kw ?? null,
-            power: specs?.power_kw ?? null
+            power: specs?.power_kw ?? null,
+            torque: specs?.torque_nm ?? null,
+            acceleration: specs?.acceleration_0_100 ?? null,
+            topSpeed: specs?.top_speed_kmh ?? null,
+            acCharge: specs?.ac_charge_kw ?? null,
+            dcCharge: specs?.dc_charge_kw ?? null,
+            drivetrain: specs?.drivetrain ?? null
           }
         })
 
@@ -154,11 +158,123 @@ function useVehicles() {
   return { vehicles, loading, error }
 }
 
+type SpecRow = {
+  label: string
+  key: keyof Vehicle
+  unit: string
+  higherIsBetter?: boolean
+}
+
+const dimensionRows: SpecRow[] = [
+  { label: 'Uzunluk', key: 'length', unit: 'mm' },
+  { label: 'Genişlik', key: 'width', unit: 'mm' },
+  { label: 'Yükseklik', key: 'height', unit: 'mm' },
+  { label: 'Aks mesafesi', key: 'wheelbase', unit: 'mm' },
+  { label: 'Bagaj hacmi', key: 'boot', unit: 'L' }
+]
+
+const performanceRows: SpecRow[] = [
+  { label: 'Motor gücü', key: 'power', unit: 'kW', higherIsBetter: true },
+  { label: 'Tork', key: 'torque', unit: 'Nm', higherIsBetter: true },
+  { label: '0-100 km/sa', key: 'acceleration', unit: 'sn' },
+  { label: 'Azami hız', key: 'topSpeed', unit: 'km/sa', higherIsBetter: true },
+  { label: 'Çekiş sistemi', key: 'drivetrain', unit: '' }
+]
+
+const batteryRows: SpecRow[] = [
+  { label: 'Batarya kapasitesi', key: 'battery', unit: 'kWh', higherIsBetter: true },
+  { label: 'WLTP menzili', key: 'range', unit: 'km', higherIsBetter: true },
+  { label: 'AC şarj gücü', key: 'acCharge', unit: 'kW', higherIsBetter: true },
+  { label: 'DC şarj gücü', key: 'dcCharge', unit: 'kW', higherIsBetter: true }
+]
+
+function formatValue(value: unknown, unit: string) {
+  if (value === null || value === undefined || value === '') {
+    return 'Veri yok'
+  }
+
+  if (typeof value === 'number') {
+    return `${Number.isInteger(value) ? value : value.toFixed(1)}${unit ? ` ${unit}` : ''}`
+  }
+
+  return String(value)
+}
+
+function SpecTable({
+  title,
+  subtitle,
+  icon: Icon,
+  rows,
+  carA,
+  carB
+}: {
+  title: string
+  subtitle: string
+  icon: typeof Ruler
+  rows: SpecRow[]
+  carA: Vehicle
+  carB: Vehicle
+}) {
+  return (
+    <div className="specPanel">
+      <div className="specPanelHead">
+        <div className="specPanelIcon">
+          <Icon size={19} />
+        </div>
+        <div>
+          <span className="mono">TEKNİK VERİ / KARŞILAŞTIRMA</span>
+          <h3>{title}</h3>
+          <p>{subtitle}</p>
+        </div>
+      </div>
+
+      <div className="specTable">
+        <div className="specTableHead">
+          <span>ÖZELLİK</span>
+          <span>{carA.brand} {carA.name}</span>
+          <span>{carB.brand} {carB.name}</span>
+        </div>
+
+        {rows.map(row => {
+          const valueA = carA[row.key]
+          const valueB = carB[row.key]
+          const bothNumbers =
+            typeof valueA === 'number' &&
+            typeof valueB === 'number'
+
+          let winner: 'A' | 'B' | null = null
+
+          if (bothNumbers && valueA !== valueB) {
+            if (row.label === '0-100 km/sa') {
+              winner = valueA < valueB ? 'A' : 'B'
+            } else {
+              winner = valueA > valueB ? 'A' : 'B'
+            }
+          }
+
+          return (
+            <div className="specTableRow" key={row.key}>
+              <span className="specLabel">{row.label}</span>
+              <span className={winner === 'A' ? 'specValue winner' : 'specValue'}>
+                {formatValue(valueA, row.unit)}
+                {winner === 'A' && <Trophy size={12} />}
+              </span>
+              <span className={winner === 'B' ? 'specValue winner' : 'specValue'}>
+                {formatValue(valueB, row.unit)}
+                {winner === 'B' && <Trophy size={12} />}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 export function Compare() {
   const { vehicles, loading, error } = useVehicles()
   const [selectedA, setSelectedA] = useState('')
   const [selectedB, setSelectedB] = useState('')
-  const [m, setM] = useState(0)
   const reduceMotion = useReducedMotion()
 
   const carA =
@@ -168,31 +284,6 @@ export function Compare() {
     vehicles.find(car => car.id === selectedB) ||
     vehicles.find(car => car.id !== carA?.id) ||
     vehicles[0]
-
-  const cars = [carA, carB].filter(Boolean) as Vehicle[]
-  const metric = metrics[m]
-
-  const valueA = carA ? carA[metric.key] : null
-  const valueB = carB ? carB[metric.key] : null
-
-  const hasBothValues =
-    valueA !== null &&
-    valueA !== undefined &&
-    valueB !== null &&
-    valueB !== undefined
-
-  const winnerIndex =
-    hasBothValues && valueB > valueA ? 1 : 0
-
-  const diff = hasBothValues
-    ? Math.abs(valueA - valueB)
-    : 0
-
-  const maxValue = Math.max(
-    valueA || 0,
-    valueB || 0,
-    1
-  )
 
   return (
     <section className="wrap section" id="karsilastir">
@@ -204,7 +295,7 @@ export function Compare() {
             Yan yana. <em>Tüm farklarıyla.</em>
           </h2>
           <p>
-            Gerçek araç verilerini karşılaştır. Farkları tek bakışta incele.
+            Araçların boyutlarını, performansını ve teknik altyapısını karşılaştır.
           </p>
         </div>
 
@@ -214,11 +305,7 @@ export function Compare() {
       </div>
 
       {loading && (
-        <motion.div
-          className="metricInsight"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-        >
+        <div className="metricInsight">
           <div className="insightIcon">
             <BatteryCharging size={19} />
           </div>
@@ -227,7 +314,7 @@ export function Compare() {
             <strong>Araçlar yükleniyor...</strong>
             <p>Supabase veritabanına bağlanılıyor.</p>
           </div>
-        </motion.div>
+        </div>
       )}
 
       {!loading && error && (
@@ -256,245 +343,150 @@ export function Compare() {
         </div>
       )}
 
-      {!loading && !error && vehicles.length > 0 && (
+      {!loading && !error && carA && carB && (
         <>
           <motion.div
             className="vehicles"
-            initial={reduceMotion ? false : { opacity: 0, y: 35 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 25 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.15 }}
-            transition={{ duration: 0.8 }}
+            transition={{ duration: 0.6 }}
           >
-            {cars.map((car, i) => {
-              const value = car[metric.key]
-              const selectedValue = i === 0 ? selectedA : selectedB
-
-              return (
-                <motion.article
-                  key={`${car.id}-${i}`}
-                  className={`vehicle v${i}`}
-                  initial={reduceMotion ? false : { opacity: 0, y: 35 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  whileHover={reduceMotion ? undefined : { y: -8 }}
-                  transition={{ duration: 0.5, delay: i * 0.12 }}
-                >
-                  <div className="vehicleHead">
-                    <span className="mono">
-                      ARAÇ {i ? 'B' : 'A'} <span>/</span> {car.type}
-                    </span>
-
-                    <h3>{car.brand}</h3>
-                    <h3>{car.name}</h3>
-
-                    <select
-                      aria-label={`Araç ${i ? 'B' : 'A'} seçimi`}
-                      value={selectedValue || car.id}
-                      onChange={e =>
-                        i === 0
-                          ? setSelectedA(e.target.value)
-                          : setSelectedB(e.target.value)
-                      }
-                      style={{
-                        width: '100%',
-                        marginTop: '12px',
-                        padding: '11px',
-                        color: 'inherit',
-                        background: '#171918',
-                        border: '1px solid #454945',
-                        borderRadius: '6px',
-                        font: 'inherit'
-                      }}
-                    >
-                      {vehicles.map(option => (
-                        <option
-                          key={option.id}
-                          value={option.id}
-                          disabled={
-                            vehicles.length > 1 &&
-                            option.id ===
-                              (i === 0
-                                ? carB?.id
-                                : carA?.id)
-                          }
-                        >
-                          {option.brand} {option.name}
-                          {option.year ? ` (${option.year})` : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div
-                    className="carPhoto"
-                    role="img"
-                    aria-label={`${car.brand} ${car.name} araç görseli`}
-                  />
-
-                  <div className="carStat">
-                    <div>
-                      <small>{metric.title}</small>
-
-                      <AnimatePresence mode="wait">
-                        <motion.strong
-                          key={`${car.id}-${metric.key}-${value}`}
-                          initial={
-                            reduceMotion
-                              ? false
-                              : { opacity: 0, y: 14 }
-                          }
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={
-                            reduceMotion
-                              ? undefined
-                              : { opacity: 0, y: -14 }
-                          }
-                          transition={{ duration: 0.25 }}
-                        >
-                          {value ?? 'Veri yok'}
-                          {value !== null && (
-                            <small>{metric.unit}</small>
-                          )}
-                        </motion.strong>
-                      </AnimatePresence>
-                    </div>
-
-                    {hasBothValues &&
-                      diff > 0 &&
-                      i === winnerIndex && (
-                        <motion.span
-                          className="advantage"
-                          key={`${metric.key}-${diff}`}
-                          initial={
-                            reduceMotion
-                              ? false
-                              : { opacity: 0, scale: 0.8 }
-                          }
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={{ duration: 0.35 }}
-                        >
-                          <Trophy size={13} />
-                          {diff} {metric.unit} daha yüksek
-                        </motion.span>
-                      )}
-                  </div>
-
-                  <div className="metricTrack">
-                    <motion.div
-                      className="metricFill"
-                      initial={false}
-                      animate={{
-                        width: `${((value || 0) / maxValue) * 100}%`
-                      }}
-                      transition={{
-                        duration: reduceMotion ? 0 : 0.8,
-                        ease: 'easeOut'
-                      }}
-                    />
-                  </div>
-
-                  {car.version && (
-                    <p className="note">
-                      Versiyon: {car.version}
-                    </p>
-                  )}
-                </motion.article>
-              )
-            })}
-
-            {cars.length === 2 && (
-              <motion.span
-                className="versus"
-                animate={
-                  reduceMotion
-                    ? undefined
-                    : {
-                        scale: [1, 1.08, 1],
-                        opacity: [0.7, 1, 0.7]
-                      }
-                }
-                transition={{ duration: 3, repeat: Infinity }}
-              >
-                VS
-              </motion.span>
-            )}
-          </motion.div>
-
-          {vehicles.length > 1 && (
-            <div className="metricBar">
-              <span>
-                <SlidersHorizontal size={15} />
-                Ölçüt seç
-              </span>
-
-              <div className="choices">
-                {metrics.map((v, i) => (
-                  <button
-                    key={v.key}
-                    aria-pressed={m === i}
-                    onClick={() => setM(i)}
-                  >
-                    {v.title}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {vehicles.length > 1 && (
-            <AnimatePresence mode="wait">
-              <motion.div
-                className="metricInsight"
-                key={`${metric.key}-${carA?.id}-${carB?.id}`}
-                initial={
-                  reduceMotion ? false : { opacity: 0, y: 15 }
-                }
-                animate={{ opacity: 1, y: 0 }}
-                exit={
-                  reduceMotion
-                    ? undefined
-                    : { opacity: 0, y: -10 }
-                }
+            {[carA, carB].map((car, i) => (
+              <motion.article
+                key={`${car.id}-${i}`}
+                className={`vehicle v${i}`}
+                whileHover={reduceMotion ? undefined : { y: -5 }}
                 transition={{ duration: 0.3 }}
               >
-                <div className="insightIcon">
-                  <Sparkles size={19} />
+                <div className="vehicleHead">
+                  <span className="mono">
+                    ARAÇ {i === 0 ? 'A' : 'B'} <span>/</span> {car.type}
+                  </span>
+
+                  <h3>{car.brand}</h3>
+                  <h3>{car.name}</h3>
+
+                  <select
+                    aria-label={`Araç ${i === 0 ? 'A' : 'B'} seçimi`}
+                    value={car.id}
+                    onChange={e =>
+                      i === 0
+                        ? setSelectedA(e.target.value)
+                        : setSelectedB(e.target.value)
+                    }
+                    style={{
+                      width: '100%',
+                      marginTop: '12px',
+                      padding: '11px',
+                      color: 'inherit',
+                      background: '#171918',
+                      border: '1px solid #454945',
+                      borderRadius: '6px',
+                      font: 'inherit'
+                    }}
+                  >
+                    {vehicles.map(option => (
+                      <option
+                        key={option.id}
+                        value={option.id}
+                        disabled={
+                          vehicles.length > 1 &&
+                          option.id === (i === 0 ? carB.id : carA.id)
+                        }
+                      >
+                        {option.brand} {option.name}
+                        {option.year ? ` (${option.year})` : ''}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
-                <div>
-                  <span className="mono">LABORATUVAR SONUCU</span>
-                  {hasBothValues ? (
-                    <>
-                      <strong>
-                        {diff === 0
-                          ? 'Eşit performans'
-                          : `${cars[winnerIndex].brand} ${cars[winnerIndex].name}`}
-                      </strong>
-                      <p>
-                        {diff === 0
-                          ? `${metric.title} değerleri eşit.`
-                          : `${metric.title} ölçütünde ${diff} ${metric.unit} daha yüksek değere sahip.`}
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <strong>Yetersiz teknik veri</strong>
-                      <p>
-                        Bu ölçüt için iki aracın da teknik verisi bulunmuyor.
-                      </p>
-                    </>
-                  )}
+                <div
+                  className="carPhoto"
+                  role="img"
+                  aria-label={`${car.brand} ${car.name} araç görseli`}
+                />
+
+                <div className="carStat">
+                  <div>
+                    <small>WLTP menzili</small>
+                    <strong>
+                      {formatValue(car.range, 'km')}
+                    </strong>
+                  </div>
+                  <div>
+                    <small>Batarya</small>
+                    <strong>
+                      {formatValue(car.battery, 'kWh')}
+                    </strong>
+                  </div>
                 </div>
-              </motion.div>
-            </AnimatePresence>
-          )}
+
+                <div className="metricTrack">
+                  <div
+                    className="metricFill"
+                    style={{
+                      width: `${
+                        car.range && Math.max(carA.range || 0, carB.range || 0)
+                          ? (car.range / Math.max(carA.range || 1, carB.range || 1)) * 100
+                          : 0
+                      }%`
+                    }}
+                  />
+                </div>
+
+                {car.version && (
+                  <p className="note">Versiyon: {car.version}</p>
+                )}
+              </motion.article>
+            ))}
+
+            <span className="versus">VS</span>
+          </motion.div>
+
+          <div className="specIntro">
+            <span className="mono">EV-LAB / ENGINEERING DATA</span>
+            <h3>Teknik <em>karşılaştırma</em></h3>
+            <p>
+              Ölçülerden performansa kadar iki aracın teknik verilerini incele.
+            </p>
+          </div>
+
+          <div className="specGrid">
+            <SpecTable
+              title="Boyutlar ve ölçüler"
+              subtitle="Araç gövdesi ve kullanım alanı"
+              icon={Ruler}
+              rows={dimensionRows}
+              carA={carA}
+              carB={carB}
+            />
+
+            <SpecTable
+              title="Performans ve sürüş"
+              subtitle="Motor, hızlanma ve çekiş sistemi"
+              icon={Gauge}
+              rows={performanceRows}
+              carA={carA}
+              carB={carB}
+            />
+
+            <SpecTable
+              title="Batarya ve şarj"
+              subtitle="Enerji kapasitesi ve şarj altyapısı"
+              icon={Zap}
+              rows={batteryRows}
+              carA={carA}
+              carB={carB}
+            />
+          </div>
         </>
       )}
 
       <p className="note">
         <Info size={13} />
-        Veriler Supabase araç kayıtlarından alınır. Eksik teknik özellikler
-        ayrıca belirtilir.
+        Veriler Supabase araç kayıtlarından alınır. Eksik teknik özellikler ayrıca belirtilir.
       </p>
     </section>
   )
@@ -582,15 +574,9 @@ export function Simulator() {
           <AnimatePresence mode="wait">
             <motion.output
               key={result}
-              initial={
-                reduceMotion ? false : { opacity: 0, y: 15 }
-              }
+              initial={reduceMotion ? false : { opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={
-                reduceMotion
-                  ? undefined
-                  : { opacity: 0, y: -15 }
-              }
+              exit={reduceMotion ? undefined : { opacity: 0, y: -15 }}
               transition={{ duration: 0.3 }}
               aria-live="polite"
             >
@@ -659,9 +645,7 @@ export function Discovery() {
         {topics.map(({ title, icon: Icon, detail }, i) => (
           <motion.details
             key={title}
-            initial={
-              reduceMotion ? false : { opacity: 0, y: 20 }
-            }
+            initial={reduceMotion ? false : { opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             whileHover={reduceMotion ? undefined : { y: -5 }}
